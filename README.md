@@ -5,6 +5,7 @@
 <p>
   <a href="#system-requirements"><img src="https://img.shields.io/badge/System%20requirements-0969da?style=for-the-badge" alt="System requirements"></a>
   <a href="#installation-guide"><img src="https://img.shields.io/badge/Installation%20guide-8250df?style=for-the-badge" alt="Installation guide"></a>
+  <a href="#demo"><img src="https://img.shields.io/badge/Demo-fb8500?style=for-the-badge" alt="Demo"></a>
   <a href="#data-availability"><img src="https://img.shields.io/badge/Data%20availability-1a7f37?style=for-the-badge" alt="Data availability"></a>
   <a href="#data-processing-and-provenance"><img src="https://img.shields.io/badge/Data%20processing%20and%20provenance-bf8700?style=for-the-badge" alt="Data processing and provenance"></a>
   <a href="#instructions-for-use"><img src="https://img.shields.io/badge/Instructions%20for%20use-cf222e?style=for-the-badge" alt="Instructions for use"></a>
@@ -22,13 +23,15 @@ This repository contains code for analysing relationships between neighbourhood 
 | Cohort | Sample | Age range |
 |:---|:---|:---|
 | HEALthy Brain and Child Development (HBCD) Study | n ~ 1000 | 0–4 weeks postnatal |
-| Adolescent Brain Cognitive Development (ABCD) Study | n ~ 10,000 | 9–18 years |
+| Adolescent Brain Cognitive Development (ABCD) Study | n ~ 10,000 | 8–18 years |
 | UK Biobank (UKB) | ~500,000 adults | 44–87 years |
 
 The repository includes two main components:
 
-1. **Deprivation–brain–disease analysis** in ABCD and UKB: mediation and total-effect models (`dep.py`), and the script that runs all of them (`run_dep.sh`)
+1. **Deprivation–brain–disease analysis** in ABCD and UKB: mediation and total-effect models (`dep.py`), and the script that runs all of them (`dep_run.sh`)
 2. **Genetic analysis** using KING and GENESIS (R and shell scripts)
+
+The `demo/` folder contains a small demo of `dep.py` on synthetic data (`make_demo.py` and `run_demo.py`).
 
 ---
 
@@ -48,8 +51,10 @@ These represent the tested configurations and are not strict requirements; other
 | Software | Version | Used for |
 |:---|:---|:---|
 | Python | 3.11 | Mediation and total-effect analyses |
-| statsmodels | 0.14.4 | Regression models (also needs NumPy and pandas) |
-| Bash | 3.2 or later | `run_dep.sh` |
+| statsmodels | 0.14.4 | Regression models |
+| SciPy | below 1.16 | Needed by statsmodels 0.14.4 |
+| pandas | below 3 | Data tables |
+| Bash | 3.2 or later | `dep_run.sh` |
 | R | 4.3.2 | Genetic analysis |
 | SNPRelate | 1.34.1 | GDS conversion and LD pruning |
 | KING | 2.3.2 | Pairwise relatedness (up to third degree) |
@@ -73,20 +78,92 @@ None required.
 ```bash
 git clone https://github.com/amir-ebneabbasi/Deprivation-Brain-Health.git
 cd Deprivation-Brain-Health
-pip install numpy pandas statsmodels==0.14.4
+pip install "statsmodels==0.14.4" "scipy<1.16" "pandas<3"
 ```
+
+SciPy and pandas are limited because statsmodels 0.14.4 does not work with newer versions.
 
 ### Typical install time
 
 > [!TIP]
-> Installation typically takes about 10 minutes on a normal desktop computer with internet access (Python packages ~1–2 min, KING under 1 min, R/Bioconductor packages ~5–10 min). Only the Python packages are needed for the deprivation–brain–disease analysis.
+> Installation typically takes about 10 minutes on a normal desktop computer with internet access (Python packages ~1–2 min, KING under 1 min, R/Bioconductor packages ~5–10 min). Only the Python packages are needed for the deprivation–brain–disease analysis and the demo.
+
+---
+
+## Demo
+
+The demo tests `dep.py` without access to any cohort data. Its two scripts, `make_demo.py` and `run_demo.py`, are in the separate `demo/` folder. It covers the mediation analysis (UKB and ABCD) and the total-effect analysis (UKB). The genetic analysis is not included, as it uses published tools.
+
+> [!NOTE]
+> The demo data are randomly generated and contain no participant data. Demo results are not related to the findings of the study.
+
+### Instructions to run the demo
+
+Run both from the repository root (the folder that contains `dep.py`), not from inside `demo/`:
+
+```bash
+python demo/make_demo.py
+python demo/run_demo.py
+```
+
+| File | Purpose |
+|:---|:---|
+| `demo/make_demo.py` | Creates the synthetic data and model lists in `demo_data/` |
+| `demo/run_demo.py` | Runs `dep.py` three times, prints the main results and checks them |
+
+### Demo data
+
+Two files with 5,000 synthetic participants each (`data_ukb.csv`, `data_abcd.csv`) and three model lists. The data have a known pattern:
+
+| Variable | Pattern |
+|:---|:---|
+| `vol_bankssts` | Mediates the association between deprivation and `F10` (UKB) and the ABCD diagnosis |
+| `vol_cuneus` | Not related to anything |
+| `G43` | No mediation |
+| `income` | Related to deprivation and `F10`, so it weakens their association |
+
+`make_demo.py` has three options: `--out-dir` (default `demo_data`), `--n` (participants per cohort, default 5000) and `--seed` (default 42).
+
+### Expected output
+
+Full results are saved in `demo_data/results/`. The printed output should be close to this:
+
+```text
+ukb_mediation
+    Mediator   Y     a       b  indirect  indirect_ci_low  indirect_ci_high  indirect_p  N_CASES
+vol_bankssts F10 -0.29   -0.59      0.17             0.14               0.2       2e-05      555
+  vol_cuneus F10 0.016 -0.0039  -6.5e-05          -0.0023             0.002        0.95      555
+vol_bankssts G43 -0.26   0.019    -0.005           -0.035             0.025        0.74      330
+  vol_cuneus G43  0.01   0.055   0.00055          -0.0017            0.0038        0.67      330
+
+abcd_mediation
+    Mediator                         Y       a     b  indirect  indirect_ci_low  indirect_ci_high  indirect_p  N_CASES
+vol_bankssts mh_p_ksads__demo__pres_dx   -0.29 -0.48      0.14             0.11              0.18       2e-05      449
+  vol_cuneus mh_p_ksads__demo__pres_dx -0.0032 0.057  -0.00019          -0.0026            0.0019        0.86      449
+
+ukb_total
+  Y  total  total_p  total_after_income  attenuation_after_income  attenuation_after_education  N_CASES
+F10   0.58    2e-05                0.44                        25                        0.006      555
+
+OK      All models ran without errors
+OK      UKB: vol_bankssts mediates deprivation -> F10
+OK      ABCD: vol_bankssts mediates deprivation -> diagnosis
+OK      UKB: deprivation is associated with F10
+OK      UKB: income weakens this association
+
+Full results: demo_data/results/
+```
+
+### Expected run time
+
+Less than 10 seconds on a normal desktop computer.
 
 ---
 
 ## Data availability
 
 > [!IMPORTANT]
-> Participant-level data are controlled-access and cannot be redistributed by the authors. This repository therefore contains code only.
+> Participant-level data are controlled-access and cannot be redistributed by the authors. This repository therefore contains code only, plus scripts that generate synthetic demo data (see [Demo](#demo)).
 
 - **ABCD and HBCD:** available to eligible researchers through the [NIH Brain Development Cohorts Data Hub](https://www.nbdc-datahub.org/), subject to approval of a Data Use Certification and completion of the required training.
 - **UK Biobank:** available to eligible researchers through the [UK Biobank access process](https://www.ukbiobank.ac.uk/use-our-data/apply-for-access/).
@@ -321,7 +398,7 @@ Fits a linear mixed model using the PC-Relate GRM
 
 ## Reproduction instructions
 
-`run_dep.sh` runs all deprivation–brain–disease analyses with the settings of the study. It needs access to the cohort data (see [Data availability](#data-availability)).
+`dep_run.sh` runs all deprivation–brain–disease analyses with the settings of the study. It needs access to the cohort data (see [Data availability](#data-availability)).
 
 ### 1. Prepare the files
 
@@ -343,12 +420,12 @@ project/
 
 ### 2. Set the paths
 
-At the top of `run_dep.sh`, set `SCRIPT_PATH` (location of `dep.py`) and `BASE_DIR` (the project folder).
+At the top of `dep_run.sh`, set `SCRIPT_PATH` (location of `dep.py`) and `BASE_DIR` (the project folder).
 
 ### 3. Run
 
 ```bash
-bash run_dep.sh
+bash dep_run.sh
 ```
 
 | Run | Analysis | Extra covariates | Output in `results/` |
