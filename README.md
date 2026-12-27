@@ -21,8 +21,8 @@ This repository contains code for analysing relationships between neighbourhood 
 
 | Cohort | Sample | Age range |
 |:---|:---|:---|
-| HEALthy Brain and Child Development (HBCD) Study | n = 84 | 0–4 weeks postnatal |
-| Adolescent Brain Cognitive Development (ABCD) Study | n = 4,792 | 9–10 years |
+| HEALthy Brain and Child Development (HBCD) Study | n ~ 1000 | 0–4 weeks postnatal |
+| Adolescent Brain Cognitive Development (ABCD) Study | n ~ 10,000 | 9–18 years |
 | UK Biobank (UKB) | ~500,000 adults | 44–87 years |
 
 The repository includes two main components:
