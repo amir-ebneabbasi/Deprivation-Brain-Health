@@ -5,7 +5,6 @@
 <p>
   <a href="#system-requirements"><img src="https://img.shields.io/badge/System%20requirements-0969da?style=for-the-badge" alt="System requirements"></a>
   <a href="#installation-guide"><img src="https://img.shields.io/badge/Installation%20guide-8250df?style=for-the-badge" alt="Installation guide"></a>
-  <a href="#demo"><img src="https://img.shields.io/badge/Demo-fb8500?style=for-the-badge" alt="Demo"></a>
   <a href="#data-availability"><img src="https://img.shields.io/badge/Data%20availability-1a7f37?style=for-the-badge" alt="Data availability"></a>
   <a href="#data-processing-and-provenance"><img src="https://img.shields.io/badge/Data%20processing%20and%20provenance-bf8700?style=for-the-badge" alt="Data processing and provenance"></a>
   <a href="#instructions-for-use"><img src="https://img.shields.io/badge/Instructions%20for%20use-cf222e?style=for-the-badge" alt="Instructions for use"></a>
@@ -28,8 +27,8 @@ This repository contains code for analysing relationships between neighbourhood 
 
 The repository includes two main components:
 
-1. **Deprivation–brain–disease mediation analysis** (`dep_main.py`)
-2. **Genetic analysis using KING and GENESIS** (R and shell scripts)
+1. **Deprivation–brain–disease analysis** in ABCD and UKB: mediation and total-effect models (`dep.py`), and the script that runs all of them (`run_dep.sh`)
+2. **Genetic analysis** using KING and GENESIS (R and shell scripts)
 
 ---
 
@@ -41,15 +40,16 @@ These represent the tested configurations and are not strict requirements; other
 
 | Operating system | Version | Used for |
 |:---|:---|:---|
-| Linux (HPC cluster, SLURM workload manager) | Rocky Linux 8 | Full analyses on cohort data |
-| macOS | 26.6.2 | Demo |
+| Linux (HPC cluster, SLURM workload manager) | Rocky Linux 8 | Genetic analysis |
+| macOS | 26.6.2 | Deprivation–brain–disease analysis |
 
 ### Software dependencies and versions
 
 | Software | Version | Used for |
 |:---|:---|:---|
-| Python | 3.11 | Mediation and statistical analyses |
-| statsmodels | 0.14.4 | Regression models |
+| Python | 3.11 | Mediation and total-effect analyses |
+| statsmodels | 0.14.4 | Regression models (also needs NumPy and pandas) |
+| Bash | 3.2 or later | `run_dep.sh` |
 | R | 4.3.2 | Genetic analysis |
 | SNPRelate | 1.34.1 | GDS conversion and LD pruning |
 | KING | 2.3.2 | Pairwise relatedness (up to third degree) |
@@ -72,81 +72,21 @@ None required.
 
 ```bash
 git clone https://github.com/amir-ebneabbasi/Deprivation-Brain-Health.git
+cd Deprivation-Brain-Health
+pip install numpy pandas statsmodels==0.14.4
 ```
 
 ### Typical install time
 
 > [!TIP]
-> Installation typically takes about 10 minutes on a normal desktop computer with internet access (Python packages ~1–2 min, KING under 1 min, R/Bioconductor packages ~5–10 min). Only the Python packages are needed to run the demo.
-
----
-
-## Demo
-
-A small synthetic dataset and a one-command run are provided in the demo/ folder to test the mediation analysis pipeline without access to any cohort data. The demo is limited to the mediation analysis; the genetic analysis components were developed previously by others.
-
-> [!NOTE]
-> The demo data are randomly generated and contain no participant data. Demo results are not related to the findings of the study.
-
-### Instructions to run the demo
-
-| File | Purpose |
-|:---|:---|
-| `demo/make_demo.py` | Creates the synthetic input files (`Data_dep_brain_icd.csv` and `Mediation_info.csv`) |
-| `demo/run_demo.py` | Runs `dep_main.py` on the demo files and prints the result |
-
-Run from the repository root (the folder containing `dep_main.py`):
-
-```bash
-python demo/make_demo.py --with-signal
-python demo/run_demo.py
-```
-
-The demo files are written to `demo_data/`. The demo has a single mediation model, so no `--task-id` and no multiple-comparison correction are needed.
-
-If you run `run_demo.py` from another folder, pass the locations explicitly, for example `python run_demo.py --dep-main ../dep_main.py --data-dir demo_data`.
-
-### Demo data
-
-`Data_dep_brain_icd.csv` contains 2,000 simulated participants with:
-
-- `id_col`
-- `PC1` … `PC10`
-- `site` (random choice of 1, 2, 3, 4) and `sex` (random 0/1)
-- `age`, `age2`, `sex_age`, `age2_sex`
-- `IMD` (deprivation), `SurfaceHoles`, `FD`, `FD_max` and `vol_bankssts` (brain phenotype)
-- `F00` (more than 50 cases) and 20 other randomly chosen `F##` disease columns
-
-Continuous variables are random z-scores. `age2`, `sex_age` and `age2_sex` are computed from `age` and `sex`.
-
-`Mediation_info.csv` contains one model:
-
-```csv
-X,Mediator,Y
-IMD,vol_bankssts,F00
-```
-
-| Option (`make_demo.py`) | Default | Description |
-|:---|:---|:---|
-| `--out-dir` | `demo_data` | Output folder |
-| `--n` | 2000 | Number of simulated participants |
-| `--seed` | 42 | Random seed |
-| `--with-signal` | off | Adds a weak IMD → `vol_bankssts` → `F00` relationship. Without it the data are pure noise |
-
-### Expected output
-
-`run_demo.py` uses 200 bootstrap replicates (instead of the default 5,000) so the demo finishes quickly. The result is saved to `demo_data/results_mediation_chunk_0.csv` and printed as a table with `a`, `b`, `direct` and `indirect`, their 95% confidence intervals and p-values, and the numbers of cases and controls. With `--with-signal`, `a` and `b` are expected to be negative and `indirect` positive.
-
-### Expected run time
-
-The demo takes a few seconds to run on a standard desktop computer. Runtime increases with both sample size and the number of bootstrap iterations. At the UK Biobank (UKB) sample size used in this study, with 5,000 bootstrap iterations, each line specified in Mediation_info takes 1 hour to complete on the HPC cluster using a single CPU on the icelake-himem partition.
+> Installation typically takes about 10 minutes on a normal desktop computer with internet access (Python packages ~1–2 min, KING under 1 min, R/Bioconductor packages ~5–10 min). Only the Python packages are needed for the deprivation–brain–disease analysis.
 
 ---
 
 ## Data availability
 
 > [!IMPORTANT]
-> Participant-level data are controlled-access and cannot be redistributed by the authors. This repository therefore contains code only, plus scripts that generate a synthetic demo dataset (see [Demo](#demo)).
+> Participant-level data are controlled-access and cannot be redistributed by the authors. This repository therefore contains code only.
 
 - **ABCD and HBCD:** available to eligible researchers through the [NIH Brain Development Cohorts Data Hub](https://www.nbdc-datahub.org/), subject to approval of a Data Use Certification and completion of the required training.
 - **UK Biobank:** available to eligible researchers through the [UK Biobank access process](https://www.ukbiobank.ac.uk/use-our-data/apply-for-access/).
@@ -166,36 +106,59 @@ The demo takes a few seconds to run on a standard desktop computer. Runtime incr
 
 ## Instructions for use
 
-This section explains how to run the software on your own data. The repository has two components: the [mediation analysis](#deprivationbraindisease-mediation) and the [genetic analysis](#genetic-analysis).
+This section explains how to run the software on your own data. The repository has two components: the [deprivation–brain–disease analysis](#deprivationbraindisease-analysis) and the [genetic analysis](#genetic-analysis). To repeat the analyses of the study, see [Reproduction instructions](#reproduction-instructions).
 
-### Deprivation–brain–disease mediation
+### Deprivation–brain–disease analysis
 
-`dep_main.py` tests whether regional brain phenotypes mediate the association between neighbourhood deprivation and psychiatric or neurological disease. It runs a bootstrap mediation analysis with a **binary disease outcome** and is designed to run as a SLURM array, with each task processing a chunk of the mediation models.
+`dep.py` runs one type of analysis on one cohort at a time. The disease outcome is always binary.
+
+| `--analysis` | Question |
+|:---|:---|
+| `mediation` | Does a regional brain phenotype mediate the association between deprivation and disease? |
+| `total` | Is deprivation associated with disease, and how much does this change after adding extra covariates (for example lifestyle, or income and education)? |
 
 #### Models
 
 ```text
-Brain phenotype (Mediator) ~ Deprivation (X) + Covariates                    # OLS
+# mediation
+Brain phenotype (Mediator) ~ Deprivation (X) + Covariates                     # OLS
 Disease (Y, 0/1)           ~ Deprivation (X) + Brain phenotype + Covariates   # logistic regression
+
+# total
+Disease (Y, 0/1)           ~ Deprivation (X) + Covariates                     # logistic regression
 ```
 
-| Quantity | Definition |
-|:---|:---|
-| `a` | Coefficient of X in the mediator model (OLS) |
-| `b` | Coefficient of the mediator in the outcome model (log-odds) |
-| `direct` | Coefficient of X in the outcome model, adjusted for the mediator (log-odds) |
-| `indirect` | `a × b` |
+| Quantity | Analysis | Definition |
+|:---|:---|:---|
+| `a` | mediation | Coefficient of X in the mediator model |
+| `b` | mediation | Coefficient of the mediator in the outcome model (log-odds) |
+| `direct` | mediation | Coefficient of X in the outcome model, adjusted for the mediator (log-odds) |
+| `indirect` | mediation | `a × b` |
+| `total` | total | Coefficient of X in the outcome model without the mediator (log-odds) |
+| `OR` | total | Odds ratio, `exp(total)` |
+
+Standard errors are clustered by family when `--cluster-col` is given (used for ABCD).
+
+#### Extra covariates and attenuation
+
+With `--extra-covariates` (`total` only), `dep.py` fits the base model, then adds each extra covariate on its own, and then all of them together. All these models use the same participants (complete data on every covariate), so their estimates can be compared. Attenuation is the percentage change in the fitted coefficient of X:
+
+```text
+attenuation = 100 × (base − adjusted) / base
+```
+
+A positive value means that the association became weaker after adjustment.
 
 #### Input files
 
-Both files must be in `--data-dir`.
+Both files are given relative to `--data-dir`.
 
-**1. `Mediation_info.csv`** (`--info-file`): the list of models to run, one row per model, with three required columns:
+**1. Model list** (`--info-file`): one row per model.
 
 | Column | Content |
 |:---|:---|
 | `X` | Name of the deprivation column in the data file |
-| `Mediator` | Name of the brain-phenotype column in the data file |
+| `Mediator` | Name of the brain-phenotype column in the data file (`mediation` only) |
 | `Y` | Name of the binary disease column in the data file |
 
 Example (illustrative names):
@@ -206,61 +169,89 @@ deprivation,brain_region_1,F32
 deprivation,brain_region_2,G30
 ```
 
-**2. `Data_dep_brain_icd.csv`** (`--data-file`): one row per participant, with these columns:
+**2. Analysis data** (`--data-file`): one row per participant. All model variables must be numeric.
 
 | Column(s) | Description |
 |:---|:---|
-| X column(s) | Deprivation measure, as named in `Mediation_info.csv` |
-| Mediator column(s) | Brain phenotypes, as named in `Mediation_info.csv` |
-| Y column(s) | Binary disease indicators (1 = case, 0 = no diagnosis), as named in `Mediation_info.csv` |
-| `PC1` … `PC10` | Ancestry principal components |
-| `site` | Imaging site |
-| `sex`, `age`, `age2`, `sex_age`, `age2_sex` | Sex, age, age squared, and their sex interactions |
-| `SurfaceHoles` | FreeSurfer surface-quality covariate |
-| `F##` and `G##` columns | ICD-10 three-character disease indicators (for example `F32`, `G30`), coded 0/1 and used to define controls |
+| X, Mediator and Y columns | As named in the model list. Y is 1 = case, 0 = no diagnosis |
+| Covariates | As named in `--covariates` and `--extra-covariates` |
+| Diagnosis columns | Used to define controls, coded 0/1. ABCD: every column with `ksads` in its name. UKB: every ICD-10 column named `F##` or `G##` (for example `F32`, `G30`) |
+| Family ID | As named in `--cluster-col` (optional) |
 
 #### Cases and controls
 
 - **Cases:** participants with `Y == 1` and a non-missing X.
-- **Controls:** participants with `0` in **every** column named `F##` or `G##` (that is, no F- or G-chapter diagnosis). This control pool is shared across all models.
-- A model is skipped (`error = too_few_cases`) unless it has more than 50 cases (`--min-cases`).
+- **Controls** (`--control-group`):
+  - `no_disease` (default): participants with `0` in **every** diagnosis column. This control pool is shared across all models.
+  - `not_y`: participants with `Y == 0`, whatever their other diagnoses.
+- Participants with missing data on any variable of the model are removed. `N`, `N_CASES` and the number of controls are counted after this step.
+- A model is not fitted (`error = too_few_cases`) unless it has more than `--min-cases` cases.
 
-#### Bootstrap procedure
+#### Monte Carlo procedure
 
-For each model, each of the `--n-bootstrap` replicates (default 5,000):
+Each model is fitted once. Confidence intervals and p-values then come from `--n-draws` simulated values:
 
-1. Resamples cases with replacement (same number as the observed cases).
-2. Resamples controls with replacement (same number as the control pool).
-3. Fits the OLS mediator model and the logistic outcome model, and stores `a`, `b`, `direct` and `indirect`.
+1. `a` is drawn from a normal distribution with the estimate and standard error of the mediator model.
+2. `b` and `direct` are drawn together from a bivariate normal distribution, with the estimates and covariance of the outcome model.
+3. `indirect` is `a × b` in each draw.
+4. In the `total` analysis, `total` is drawn from a normal distribution with its estimate and standard error.
 
-Replicates where the models fail are skipped. For each quantity, the script reports the mean over successful replicates, a 95% percentile confidence interval, and a two-sided sign-based bootstrap p-value:
+For each quantity, the script reports the mean of the draws, a 95% percentile confidence interval, and a two-sided p-value. When extra covariates are used, the `total` output has no confidence intervals or odds ratios.
 
 ```text
-p = 2 × min(n_positive, n_negative) / (n_positive + n_negative)
+p = min(1, 2 × (min(n_positive, n_negative) + 1) / (n_positive + n_negative + 1))
 ```
+
+With 100,000 draws, the smallest possible p-value is about 0.00002.
 
 #### Command-line options
 
-| Option | Default | Description |
+| Option | Required | Description |
 |:---|:---|:---|
-| `--data-dir` | `path/to/working/dir` (placeholder, so always set this) | Folder containing the input files |
-| `--info-file` | `Mediation_info.csv` | Model specification file |
-| `--data-file` | `Data_dep_brain_icd.csv` | Analysis dataset |
-| `--output-dir` | same as `--data-dir` | Where results are written |
-| `--chunk-size` | 10 | Number of models per array task |
-| `--n-bootstrap` | 5000 | Bootstrap replicates per model |
-| `--min-cases` | 50 | Minimum cases required (must exceed this) |
-| `--task-id` | `SLURM_ARRAY_TASK_ID`, else 0 | Which chunk to process |
-| `--seed` | none | Random seed (each model in a chunk uses `seed + model index`) |
+| `--analysis` | yes | `mediation` or `total` |
+| `--dataset` | yes | `abcd` or `ukb` (sets how diagnosis columns are found) |
+| `--data-dir` | yes | Folder that contains the input files |
+| `--info-file` | yes | Model list, relative to `--data-dir` |
+| `--data-file` | yes | Analysis data, relative to `--data-dir` |
+| `--output-file` | yes | Path of the results file (**not** relative to `--data-dir`) |
+| `--covariates` | yes | Covariates in every model, separated by spaces |
+| `--extra-covariates` | no | Extra covariates for the attenuation analysis (`total` only) |
+| `--control-group` | no | `no_disease` (default) or `not_y` |
+| `--cluster-col` | no | Family ID column for clustered standard errors |
+| `--n-draws` | yes | Number of Monte Carlo draws per model |
+| `--min-cases` | yes | A model needs more cases than this number |
+| `--seed` | yes | Random seed (model *i* uses `seed + i`, starting from 0) |
+
+#### Example
+
+```bash
+python dep.py \
+  --analysis mediation \
+  --dataset ukb \
+  --data-dir path/to/project \
+  --info-file info/mediation_50_imd.csv \
+  --data-file data/Data_UKB_Imaging_Post_ComBat.csv \
+  --output-file path/to/project/results/mc_mediation_ukb.csv \
+  --covariates PC1 PC2 PC3 PC4 PC5 PC6 PC7 PC8 PC9 PC10 sex age age2 sex_age age2_sex SurfaceHoles eTIV income education \
+  --n-draws 100000 \
+  --min-cases 50 \
+  --seed 1
+```
 
 #### Output
 
-Each task writes `results_mediation_chunk_<task_id>.csv` with one row per model:
+One CSV file with one row per model.
 
-`X, Mediator, Y, a, b, direct, indirect`, the confidence intervals and p-values for each (`*_ci_low`, `*_ci_high`, `*_p`), `N`, `N_CASES`, `N_CONTROLS`, and `error` (empty on success).
+| Analysis | Columns |
+|:---|:---|
+| `mediation` | `X, Mediator, Y, a, b, direct, indirect`, then `*_ci_low`, `*_ci_high` and `*_p` for each of the four, then `N, N_CASES, N_CONTROLS, error` |
+| `total` | `X, Y, total, total_ci_low, total_ci_high, total_p, OR, OR_ci_low, OR_ci_high, N, N_CASES, N_CONTROL, error` |
+| `total` with extra covariates | `X, Y, total, total_p`, then `total_after_<covariate>`, `total_after_<covariate>_p` and `attenuation_after_<covariate>` for each extra covariate and for `all_extras`, then `N, N_CASES, N_CONTROL, error` |
+
+`error` is empty when the model ran without problems.
 
 > [!NOTE]
-> Benjamini–Hochberg FDR correction is not applied by this script. Merge the chunk files and apply it across models afterwards.
+> Benjamini–Hochberg FDR correction is not applied by this script. Apply it to the results afterwards.
 
 ### Genetic analysis
 
@@ -325,6 +316,70 @@ Runs PC-Relate using ancestry PCs and unrelated reference samples to estimate an
 Fits a linear mixed model using the PC-Relate GRM
 
 **Outputs:** `kinship-adjusted estimates`
+
+---
+
+## Reproduction instructions
+
+`run_dep.sh` runs all deprivation–brain–disease analyses with the settings of the study. It needs access to the cohort data (see [Data availability](#data-availability)).
+
+### 1. Prepare the files
+
+The brain measures in the `*_ComBat.csv` files are already harmonised with ComBat; this step is not part of `dep.py`. Place the files in one project folder:
+
+```text
+project/
+├── data/
+│   ├── Data_ABCD_ComBat.csv                 # ABCD
+│   ├── Data_UKB_Imaging_Post_ComBat.csv     # UKB, mediation
+│   └── Data_UKB.csv                         # UKB, total effects
+├── info/
+│   ├── mediation_abcd_50.csv                # model lists
+│   ├── mediation_abcd_50_total.csv
+│   ├── mediation_50_imd.csv
+│   └── mediation_50_imd_total.csv
+└── results/                                 # created by the script
+```
+
+### 2. Set the paths
+
+At the top of `run_dep.sh`, set `SCRIPT_PATH` (location of `dep.py`) and `BASE_DIR` (the project folder).
+
+### 3. Run
+
+```bash
+bash run_dep.sh
+```
+
+| Run | Analysis | Extra covariates | Output in `results/` |
+|:---|:---|:---|:---|
+| 1 | ABCD mediation | – | `mc_mediation_abcd.csv` |
+| 2 | ABCD total effect | – | `mc_total_abcd.csv` |
+| 3 | UKB mediation | – | `mc_mediation_ukb.csv` |
+| 4 | UKB total effect | – | `mc_total_ukb.csv` |
+| 5 | UKB total effect | Lifestyle | `mc_total_extra_ukb.csv` |
+| 6 | ABCD total effect | Income and education | `mc_total_extra_abcd.csv` |
+| 7 | UKB total effect | Income and education | `mc_total_extra_ukb_ses.csv` |
+
+> [!IMPORTANT]
+> A run is skipped if its output file already exists and is not empty. After changing the data or the settings, delete the old output file first.
+
+### Settings
+
+All runs use 100,000 draws, more than 50 cases, seed 1, and controls with no diagnosis (`no_disease`). ABCD standard errors are clustered by `family_id`.
+
+| Covariates | Mediation | Total effect |
+|:---|:---|:---|
+| `PC1` … `PC10` (ancestry principal components) | ABCD, UKB | ABCD, UKB |
+| `sex`, `age`, `age2`, `sex_age`, `age2_sex` | ABCD, UKB | ABCD, UKB |
+| `SurfaceHoles` (FreeSurfer surface quality), `eTIV` (intracranial volume) | ABCD, UKB | – |
+| `FD`, `FD_max` (head motion) | ABCD | – |
+| `income`, `education` | ABCD, UKB | Extra covariates (runs 6 and 7) |
+| `diet`, `sun`, `activity`, `sedentary`, `social`, `sleep`, `smoking`, `alcohol` (lifestyle) | – | Extra covariates (run 5) |
+
+### Run time
+
+All seven runs took about 20 seconds on simulated data (4,000 ABCD and 35,000 UKB participants, one brain region, two and three diseases). Run time increases with the number of participants and models.
 
 ---
 
