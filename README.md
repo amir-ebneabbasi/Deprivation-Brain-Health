@@ -18,11 +18,10 @@
 
 ## Overview
 
-This repository contains code for analysing relationships between neighbourhood deprivation, brain phenotypes, and disease risk across three cohorts spanning the life span:
+This repository contains code for analysing relationships between neighbourhood deprivation, brain phenotypes, and disease risk in two cohorts:
 
 | Cohort | Sample | Age range |
 |:---|:---|:---|
-| HEALthy Brain and Child Development (HBCD) Study | n ~ 1000 | 0–4 weeks postnatal |
 | Adolescent Brain Cognitive Development (ABCD) Study | n ~ 10,000 | 8–18 years |
 | UK Biobank (UKB) | ~500,000 adults | 44–87 years |
 
@@ -165,14 +164,13 @@ Less than 10 seconds on a normal desktop computer.
 > [!IMPORTANT]
 > Participant-level data are controlled-access and cannot be redistributed by the authors. This repository therefore contains code only, plus scripts that generate synthetic demo data (see [Demo](#demo)).
 
-- **ABCD and HBCD:** available to eligible researchers through the [NIH Brain Development Cohorts Data Hub](https://www.nbdc-datahub.org/), subject to approval of a Data Use Certification and completion of the required training.
+- **ABCD:** available to eligible researchers through the [NIH Brain Development Cohorts Data Hub](https://www.nbdc-datahub.org/), subject to approval of a Data Use Certification and completion of the required training.
 - **UK Biobank:** available to eligible researchers through the [UK Biobank access process](https://www.ukbiobank.ac.uk/use-our-data/apply-for-access/).
 
 ---
 
 ## Data processing and provenance
 
-- **HBCD:** imaging and genetic data were processed by the HBCD Study, and preprocessed data were downloaded for the present analyses.
 - **UKB genetic data:** processed by the UK Biobank team.
 - **ABCD and UKB imaging:** processed using FreeSurfer (v6.0.1) workflows, as described at:
   - ABCD: [ucam-department-of-psychiatry/ABCD](https://github.com/ucam-department-of-psychiatry/ABCD)
