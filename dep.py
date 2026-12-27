@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Local Monte Carlo mediation and total-effect analysis for ABCD and UKB datasets.
+Monte Carlo mediation and total-effect analysis for ABCD and UKB datasets.
 """
 
 from __future__ import annotations
